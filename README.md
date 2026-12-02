@@ -222,13 +222,20 @@ just check-all   # every output, every architecture: evaluation only
 ```
 
 - `just check` is what you run while working on a host: `nix flake check` realises and builds the checks for the machine you are on, so it catches package build failures. It never looks at the other hosts.
-- `just check-all` is the pre-push gate: it evaluates the `drvPath` of every NixOS, nix-darwin, and standalone Home Manager output, on any architecture. Evaluation only, so nothing is built and inputs are already locked, but each host costs a few seconds (about 45 s for all seven here).
+- `just check-all` is the pre-push gate: it evaluates the `drvPath` of every NixOS, nix-darwin, and standalone Home Manager output in parallel, on any architecture. Evaluation only, so nothing is built and inputs are already locked (~12 s wall-clock across all hosts; pass `just check-all <jobs>` to override concurrency).
 
 The two overlap but catch different failures: a package can evaluate and fail to build (only `just check` sees that), and another architecture's output can be broken while this machine's is fine (only `just check-all` sees that). `just upgrade` runs `just check-all` for you.
 
 Neither gate proves activation or runtime behaviour: run the host's own `nixos-rebuild build`, `darwin-rebuild build`, or `home-manager build` before switching.
 
 ## Additional Setup
+
+### Git & Jujutsu identity
+
+Because `modules/home/git.nix` and `modules/home/jujutsu.nix` are shared across personal and work hosts, user identity is intentionally kept out of Nix:
+
+- **Git**: put `[user]` (`name`, `email`) in `~/.gitconfig.local` (included by the Nix-managed `~/.config/git/config`).
+- **Jujutsu**: Home Manager manages `~/.config/jj/config.toml` as a read-only symlink; put `[user]` (`name`, `email`) and any local overrides in `~/.config/jj/conf.d/local.toml` (Jujutsu loads `conf.d/*.toml` after `config.toml` and rebuilds won't overwrite it).
 
 ### rclone
 

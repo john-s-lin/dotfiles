@@ -1,3 +1,7 @@
+# Home Manager manages ~/.config/jj/config.toml as a read-only symlink.
+# Keep per-machine identity ([user] name/email) and local overrides in
+# ~/.config/jj/conf.d/local.toml — Jujutsu loads conf.d/*.toml after
+# config.toml (mirroring ~/.gitconfig.local for Git) and rebuilds leave it alone.
 { ... }:
 {
   programs.jujutsu = {

@@ -53,8 +53,9 @@ Neutral profiles and leaves that are deliberately shared with work hosts:
 - Neither gate catches everything: a build only sees this machine, and
   evaluation only proves the other architectures evaluate. Run `just check`
   where you work and `just check-all` before pushing.
-- `just check-all` costs roughly 6 s per host (one `nix eval` per output), so
-  it is a pre-push gate, not a save-hook gate.
+- `just check-all` evaluates every output in parallel (default up to 6 jobs,
+  pass `just check-all <jobs>` to override; ~12 s wall-clock, bottlenecked by
+  `john-tpd-05`), so it is a pre-push gate, not a save-hook gate.
 
 ## Change discipline
 

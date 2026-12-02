@@ -34,12 +34,12 @@ upgrade message="chore: update flake":
     jj git fetch
     jj rebase --destination main@origin
     nix flake update
-    just check-all
     if [ -z "$(jj diff --name-only flake.lock)" ]; then
         { set +x; } 2>/dev/null
         echo "flake.lock unchanged; nothing to commit or push."
         exit 0
     fi
+    just check-all
     jj commit --message {{quote(message)}} flake.lock
     jj bookmark move main --to @-
     jj git push --bookmark main
@@ -59,22 +59,9 @@ rpi-check:
         echo "ok nixosConfigurations.$host (sdImage)"
     done
 
-# Evaluate every flake output, across architectures (no builds; ~6s per host)
-check-all:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    for ns in nixosConfigurations darwinConfigurations homeConfigurations; do
-        case "$ns" in
-            nixosConfigurations) attr="config.system.build.toplevel.drvPath" ;;
-            darwinConfigurations) attr="system.drvPath" ;;
-            homeConfigurations) attr="activationPackage.drvPath" ;;
-        esac
-        mapfile -t names < <(nix eval --option warn-dirty false --raw ".#$ns" --apply 'x: builtins.concatStringsSep "\n" (builtins.attrNames x)')
-        for name in "${names[@]}"; do
-            nix eval --option warn-dirty false --raw ".#$ns.\"$name\".$attr" > /dev/null
-            echo "ok $ns.$name"
-        done
-    done
+# Evaluate every flake output, across architectures, in parallel (no builds)
+check-all jobs="":
+    ./scripts/check-all.sh "{{jobs}}"
 
 # Run home-manager switch
 hm host=home_host *options:
