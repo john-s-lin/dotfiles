@@ -235,7 +235,7 @@ Neither gate proves activation or runtime behaviour: run the host's own `nixos-r
 Because `modules/home/git.nix` and `modules/home/jujutsu.nix` are shared across personal and work hosts, user identity is intentionally kept out of Nix:
 
 - **Git**: put `[user]` (`name`, `email`) in `~/.gitconfig.local` (included by the Nix-managed `~/.config/git/config`).
-- **Jujutsu**: Home Manager manages `~/.config/jj/config.toml` as a read-only symlink; put `[user]` (`name`, `email`) and any local overrides in `~/.config/jj/conf.d/local.toml` (Jujutsu loads `conf.d/*.toml` after `config.toml` and rebuilds won't overwrite it).
+- **Jujutsu**: Home Manager manages `~/.config/jj/config.toml` as a read-only symlink and automatically seeds `~/.config/jj/conf.d/local.toml` from `~/.gitconfig.local` on rebuild if it doesn't exist yet. Jujutsu loads `conf.d/*.toml` after `config.toml`, and subsequent rebuilds leave `local.toml` untouched for local overrides.
 
 ### rclone
 
