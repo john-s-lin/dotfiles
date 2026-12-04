@@ -5,8 +5,6 @@ local shiftMod = mainMod .. " + SHIFT"
 local terminal = "ghostty"
 
 local laptopMonitor = "eDP-1"
-local homeMonitor = "DP-2"
-local workMonitor = "DP-1"
 local dellMonitor = "desc:Dell Inc. DELL P2422H"
 
 local lastWorkspace = 10
@@ -217,6 +215,7 @@ hl.gesture({
 	fingers = 3,
 })
 
+-- Fallback for any external monitor on any port (uses EDID preferred mode, placed right of eDP-1).
 hl.monitor({
 	mode = "preferred",
 	output = "",
@@ -229,19 +228,8 @@ hl.monitor({
 	position = "0x0",
 	scale = 1,
 })
-hl.monitor({
-	mode = "1920x1080@75",
-	output = homeMonitor,
-	position = "0x-1080",
-	scale = 1,
-})
-hl.monitor({
-	mode = "2560x1440@59.95",
-	output = workMonitor,
-	position = "1920x-360",
-	scale = 1,
-})
--- Keep desc:-matched rules after connector-name rules so monitor identity wins on any port.
+-- Match external monitors by desc: (not DP-1/DP-2) so port/cable swaps never force out-of-range modes.
+-- Add home (1920x1080@75, 0x-1080) and work (2560x1440@59.95, 1920x-360) by `desc:` via `hyprctl monitors` when next connected.
 hl.monitor({
 	mode = "1920x1080@60",
 	output = dellMonitor,
