@@ -7,7 +7,7 @@ local terminal = "ghostty"
 local laptopMonitor = "eDP-1"
 local homeMonitor = "DP-2"
 local workMonitor = "DP-1"
-local dellMonitor = "HDMI-A-2"
+local dellMonitor = "desc:Dell Inc. DELL P2422H"
 
 local lastWorkspace = 10
 
@@ -218,6 +218,12 @@ hl.gesture({
 })
 
 hl.monitor({
+	mode = "preferred",
+	output = "",
+	position = "auto",
+	scale = 1,
+})
+hl.monitor({
 	mode = "1920x1080@60.05",
 	output = laptopMonitor,
 	position = "0x0",
@@ -235,7 +241,7 @@ hl.monitor({
 	position = "1920x-360",
 	scale = 1,
 })
-
+-- Keep desc:-matched rules after connector-name rules so monitor identity wins on any port.
 hl.monitor({
 	mode = "1920x1080@60",
 	output = dellMonitor,
@@ -243,13 +249,12 @@ hl.monitor({
 	scale = 1,
 })
 
-local secondaryMonitors = { [dellMonitor] = true, [homeMonitor] = true, [workMonitor] = true }
-
 local function syncSecondaryWorkspaces()
 	local secondary = nil
 	for _, monitor in ipairs(hl.get_monitors()) do
-		if secondaryMonitors[monitor.name] then
+		if monitor.name ~= laptopMonitor then
 			secondary = monitor.name
+			break
 		end
 	end
 	if secondary == nil then
