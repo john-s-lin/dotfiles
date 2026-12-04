@@ -159,15 +159,46 @@ let
     ) airgapScannedFiles
   );
 
-  # 3. runbooks-sync: every flake host output must appear in docs/runbooks/README.md.
+  # 3. runbooks-sync: every flake host output must appear in docs/runbooks/README.md
+  # and in its matching platform runbook.
   runbooksReadme = builtins.readFile (self + "/docs/runbooks/README.md");
-  allHostOutputs =
-    (builtins.attrNames nixosConfigurations)
-    ++ (builtins.attrNames darwinConfigurations)
-    ++ (builtins.attrNames homeConfigurations);
-  missingRunbookHosts = builtins.filter (
-    name: !(lib.hasInfix "`${name}`" runbooksReadme)
-  ) allHostOutputs;
+  standaloneHmRunbook = builtins.readFile (
+    self + "/docs/runbooks/standalone-home-manager-bootstrap.md"
+  );
+  darwinRunbook = builtins.readFile (self + "/docs/runbooks/nix-darwin-fresh-install.md");
+  nixosRunbook = builtins.readFile (self + "/docs/runbooks/nixos-fresh-install.md");
+  rpiNixosRunbook = builtins.readFile (self + "/docs/runbooks/rpi-nixos-fresh-install.md");
+
+  nixosHostNames = builtins.attrNames nixosConfigurations;
+  darwinHostNames = builtins.attrNames darwinConfigurations;
+  homeHostNames = builtins.attrNames homeConfigurations;
+  allHostOutputs = nixosHostNames ++ darwinHostNames ++ homeHostNames;
+
+  runbookSyncFailures = lib.flatten [
+    (map
+      (name: "docs/runbooks/README.md is missing flake output `${name}`")
+      (builtins.filter (name: !(lib.hasInfix "`${name}`" runbooksReadme)) allHostOutputs)
+    )
+    (map
+      (name: "docs/runbooks/standalone-home-manager-bootstrap.md is missing homeConfiguration `${name}`")
+      (builtins.filter (name: !(lib.hasInfix "`${name}`" standaloneHmRunbook)) homeHostNames)
+    )
+    (map
+      (name: "docs/runbooks/nix-darwin-fresh-install.md is missing darwinConfiguration `${name}`")
+      (builtins.filter (name: !(lib.hasInfix "`${name}`" darwinRunbook)) darwinHostNames)
+    )
+    (map
+      (
+        name:
+        "docs/runbooks/{nixos,rpi-nixos}-fresh-install.md is missing nixosConfiguration `${name}`"
+      )
+      (
+        builtins.filter (
+          name: !(lib.hasInfix "`${name}`" nixosRunbook || lib.hasInfix "`${name}`" rpiNixosRunbook)
+        ) nixosHostNames
+      )
+    )
+  ];
 
   # 4. gmailctl-no-secrets: only tracked non-secret files allowed in modules/home/gmailctl/.
   allowedGmailctlFiles = [
@@ -196,11 +227,7 @@ lib.genAttrs systems (
   {
     airgap-eval = mkPureCheck pkgs "airgap-eval" airgapEvalFailures;
     airgap-imports = mkPureCheck pkgs "airgap-imports" airgapImportFailures;
-    runbooks-sync = mkPureCheck pkgs "runbooks-sync" (
-      map (
-        name: "docs/runbooks/README.md is missing flake output `${name}`"
-      ) missingRunbookHosts
-    );
+    runbooks-sync = mkPureCheck pkgs "runbooks-sync" runbookSyncFailures;
     gmailctl-no-secrets = mkPureCheck pkgs "gmailctl-no-secrets" (
       map (
         f: "modules/home/gmailctl/${f} is not an allowed tracked file (allowed: ${lib.concatStringsSep ", " allowedGmailctlFiles})"
