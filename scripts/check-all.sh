@@ -23,12 +23,16 @@ trap 'rm -rf "$tmpdir"' EXIT
 targets=$(nix eval --impure --option warn-dirty false --raw --expr '
   let
     f = builtins.getFlake (toString ./.);
+    sys = builtins.currentSystem;
     list = ns: attr:
       map (n: "${ns}\t${n}\t${attr}") (builtins.attrNames (f.${ns} or {}));
+    listChecks =
+      map (n: "checks.${sys}\t${n}\tdrvPath") (builtins.attrNames (f.checks.${sys} or {}));
   in builtins.concatStringsSep "\n" (
     list "nixosConfigurations" "config.system.build.toplevel.drvPath"
     ++ list "darwinConfigurations" "system.drvPath"
     ++ list "homeConfigurations" "activationPackage.drvPath"
+    ++ listChecks
   )
 ')
 

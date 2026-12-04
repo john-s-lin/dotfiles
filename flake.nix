@@ -33,6 +33,7 @@
   };
   outputs =
     {
+      self,
       nixpkgs,
       home-manager,
       zen-browser,
@@ -135,8 +136,6 @@
           ];
           extraSpecialArgs = { inherit inputs; };
         };
-    in
-    {
       nixosConfigurations = {
         "john-tpd-05" = mkNixosSystem {
           hostDir = "john-tpd-05";
@@ -211,5 +210,17 @@
             }
           ]
       );
+    in
+    {
+      inherit nixosConfigurations darwinConfigurations homeConfigurations;
+      checks = import ./checks.nix {
+        inherit
+          self
+          nixpkgs
+          nixosConfigurations
+          darwinConfigurations
+          homeConfigurations
+          ;
+      };
     };
 }

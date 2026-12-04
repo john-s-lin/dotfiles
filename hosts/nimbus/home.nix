@@ -1,4 +1,27 @@
-{ ... }:
+{ config, lib, ... }:
+let
+  forbiddenPackages = [
+    "shpool"
+    "gmailctl"
+    "opencode"
+    "pi-coding-agent"
+    "antigravity"
+    "antigravity-cli"
+    "rclone"
+    "tailscale"
+    "mullvad"
+    "mullvad-vpn"
+    "zen"
+    "zen-browser"
+    "google-chrome"
+    "localsend"
+    "zed"
+    "zed-editor"
+  ];
+  presentForbidden = builtins.filter (
+    p: builtins.elem (lib.getName p) forbiddenPackages
+  ) config.home.packages;
+in
 {
   imports = [
     # Neutral server profile (base + server + shpool config). Never import
@@ -7,6 +30,21 @@
 
     ../../modules/home/bash.nix
     ../../modules/home/herdr.nix
+  ];
+
+  assertions = [
+    {
+      assertion = !config.shpool.personal.enable;
+      message = "nimbus must not enable shpool.personal.enable (shpool is IT-managed).";
+    }
+    {
+      assertion = !config.dotfiles.nix.extraCaches.enable;
+      message = "nimbus must keep dotfiles.nix.extraCaches.enable = false.";
+    }
+    {
+      assertion = presentForbidden == [ ];
+      message = "nimbus must not install personal/IT-managed packages: ${lib.concatStringsSep ", " (map lib.getName presentForbidden)}";
+    }
   ];
 
   targets.genericLinux.enable = true;
