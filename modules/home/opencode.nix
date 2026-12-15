@@ -10,7 +10,7 @@
     package = if pkgs.stdenv.hostPlatform.isDarwin then null else pkgs.opencode;
     settings = {
       # Workhorse: default coding model.
-      model = "openrouter/deepseek/deepseek-v4.1-flash-1017";
+      model = "openrouter/deepseek/deepseek-v4.1-flash-1214";
       agents.title.model = "openrouter/thinkingmachines/inkling-2-mini:tee";
       permissions = [
         {
