@@ -7,7 +7,7 @@
 {
   programs.opencode = {
     enable = true;
-    package = if pkgs.stdenv.hostPlatform.isDarwin then null else pkgs.opencode;
+    package = pkgs.opencode;
     settings = {
       # Workhorse: default coding model.
       model = "openrouter/deepseek/deepseek-v4.1-flash-1214";
