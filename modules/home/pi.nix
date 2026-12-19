@@ -1,10 +1,15 @@
-{ pkgs, config, ... }:
+{
+  inputs,
+  pkgs,
+  config,
+  ...
+}:
 {
   # Fallback coding agent. No secrets in repo: auth with `/login openrouter`
   # (OAuth) or OPENROUTER_API_KEY. Skills come from ~/.agents/skills (agents.nix);
   # global instructions from ~/.pi/agent/AGENTS.md (agents.nix).
   # Local models (Ollama/LM Studio/vLLM): see pi/models.json in pi docs.
-  home.packages = [ pkgs.pi-coding-agent ];
+  home.packages = [ inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi ];
 
   # NOTE: adding a package with `pi install ...` (e.g. npm:pi-subagents)
   # requires a node/npm on PATH at install time. The bundled pi runtime is

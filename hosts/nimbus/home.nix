@@ -4,6 +4,8 @@ let
     "shpool"
     "gmailctl"
     "opencode"
+    "opencode2"
+    "pi"
     "pi-coding-agent"
     "antigravity"
     "antigravity-cli"

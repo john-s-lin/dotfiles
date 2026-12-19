@@ -20,6 +20,11 @@
     noctalia = {
       url = "github:noctalia-dev/noctalia/cachix";
     };
+    # Daily-updated AI coding agents (antigravity-cli, opencode2, pi).
+    # Do not follow repo nixpkgs so derivations hit cache.numtide.com.
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix";
+    };
     # Pinned to the released/cached nixos-raspberrypi branch (currently 26.05)
     # so Pi kernels, firmware, and packages hit nixos-raspberrypi.cachix.org
     # and cache.nixos.org without local builds. Do not follow repo nixpkgs.

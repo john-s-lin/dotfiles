@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -7,7 +8,7 @@
 {
   programs.opencode = {
     enable = true;
-    package = pkgs.opencode;
+    package = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.opencode2;
     settings = {
       # Workhorse: default coding model.
       model = "openrouter/deepseek/deepseek-v4.1-flash-1214";
