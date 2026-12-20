@@ -42,7 +42,7 @@ Host-specific facts used throughout:
 | username | `john` | `john` |
 | groups | `networkmanager`, `wheel` | `networkmanager`, `wheel` |
 | shell | `zsh` | `zsh` |
-| timezone | `America/Los_Angeles` | `America/Los_Angeles` |
+| timezone | `America/Los_Angeles` | `America/Toronto` |
 | system.stateVersion | `26.05` | `26.05` |
 
 ## Checkpoint map
@@ -231,9 +231,38 @@ gh run watch
 
 **If it fails:** inspect `gh run view --log-failed`. Most first-time failures are either `tag:rpi` missing from `apollo` or the Tailscale `ssh` ACL not allowing `tag:ci` -> `tag:rpi` as `root`.
 
-## Post-install credential tasks
+## Post-install workload setup (`apollo` & `atlas`)
 
-- Rotate any service credentials before migrating workloads (Pi-hole, Actual Budget) from `atlas` to `apollo`.
+Both hosts run Tailscale-only Pi-hole v6 (`modules/services/pihole.nix`, upstream `1.1.1.3`/`1.0.0.3`, web UI at `http://<host>:8080/admin`). Core `pihole.toml` settings are Nix-managed, while adlists, allow/deny rules, client groups, and blocking pauses can be edited directly in the web UI.
+
+### Actual Budget on `apollo` (HTTPS via Tailscale Serve)
+
+1. Enable **HTTPS Certificates** once in Tailscale Admin Console -> **DNS**.
+2. Migrate existing data from DietPi `atlas`:
+   - Stop the Actual Budget Docker container on `atlas` before copying so SQLite WAL files are clean.
+   - Copy `server-files/` and `user-files/` into `/var/lib/actual/` on `apollo`, fix ownership, and start the service:
+
+     ```bash
+     sudo systemctl stop actual
+     sudo chown -R actual:actual /var/lib/actual
+     sudo systemctl start actual
+     ```
+
+3. Expose Actual Budget over Tailscale HTTPS (persists across reboots):
+
+   ```bash
+   sudo tailscale serve --bg http://127.0.0.1:5006
+   ```
+
+   Access Actual at `https://apollo.<tailnet>.ts.net`. Rotate any service credentials after verifying migration from `atlas`.
+
+> **Future custom domain (`https://budget.johnlin.ca`):** `johnlin.ca` DNS is hosted on Cloudflare. To switch from the `ts.net` URL later without exposing `apollo` publicly or compiling custom Go plugins, enable `security.acme` with `dnsProvider = "cloudflare"` (backed by cached `lego`, reading `CF_DNS_API_TOKEN` from a root-only `/var/lib/acme/cloudflare.env`), front `127.0.0.1:5006` with stock cached `services.caddy` (`useACMEHost = "budget.johnlin.ca"`), and point `budget.johnlin.ca` at `apollo`'s Tailscale IP.
+
+### Dual-site Tailscale DNS (`apollo` + `atlas`)
+
+- Add both `apollo` and `atlas` Tailscale IPs under Tailscale Admin Console -> **DNS** -> **Global nameservers** (with **Override local DNS** enabled).
+- Place `apollo` first when on the West Coast (San Jose) and reorder `atlas` first when on the East Coast (Toronto); the secondary host provides automatic failover.
+- On `atlas`, approve the advertised **exit node** in the Tailscale Admin Console after first boot.
 
 ## Recovery and rollback
 
