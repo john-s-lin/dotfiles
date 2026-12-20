@@ -21,7 +21,7 @@ in
       theme = "tokyo-passion.ghostty";
       "auto-update" = "off";
       "cursor-style" = "block";
-      "shell-integration-features" = "no-cursor,ssh-terminfo,ssh-env";
+      "shell-integration-features" = "no-cursor,ssh-env";
       "background-opacity" = 1.0;
       "window-padding-x" = 5;
       "window-padding-y" = 5;
