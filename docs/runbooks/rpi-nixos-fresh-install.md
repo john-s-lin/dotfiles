@@ -264,6 +264,33 @@ Both hosts run Tailscale-only Pi-hole v6 (`modules/services/pihole.nix`, upstrea
 - Place `apollo` first when on the West Coast (San Jose) and reorder `atlas` first when on the East Coast (Toronto); the secondary host provides automatic failover.
 - On `atlas`, approve the advertised **exit node** in the Tailscale Admin Console after first boot.
 
+### Hermes Agent (`apollo` & `atlas`)
+
+Both hosts ship `hermes-agent`, shared `~/.agents/{AGENTS.md,skills}`, and a lingering user service (`hermes-gateway.service`, gated on `~/.hermes/config.yaml` existing). No secrets live in git; run once per host after first boot:
+
+1. Run the interactive setup wizard over SSH and configure OpenRouter (`OPENROUTER_API_KEY`), Discord bot token, and the Webapp/Mobile gateway (port `9120`):
+
+   ```bash
+   hermes setup
+   ```
+
+   Free built-in web search (DuckDuckGo/fetch) and OpenRouter `:online` models work without extra search API keys.
+
+2. Start and verify the background gateway service:
+
+   ```bash
+   systemctl --user start hermes-gateway.service
+   systemctl --user status hermes-gateway.service
+   ```
+
+3. Expose the Hermes mobile/webapp gateway over Tailscale HTTPS on port `9120` (avoids colliding with Actual Budget on `:443`; persists across reboots):
+
+   ```bash
+   sudo tailscale serve --bg --https=9120 http://127.0.0.1:9120
+   ```
+
+4. In the official Hermes iOS/Android app, choose **Connect to Self-Hosted** and point it at `https://<host>.<tailnet>.ts.net:9120`.
+
 ## Recovery and rollback
 
 - **NixOS generation rollback:** if a future configuration breaks boot or services, roll back via `sudo nixos-rebuild switch --rollback`.
