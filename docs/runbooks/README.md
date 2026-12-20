@@ -6,9 +6,9 @@ Every runbook follows the same eight-section shape: when to use it, what done me
 
 | Machine | Platform | Runbook | Starting point |
 | --- | --- | --- | --- |
-| `john-tpd-05` | NixOS | [nixos-fresh-install.md](./nixos-fresh-install.md) | Blank disk |
-| `john-mba-03` | nix-darwin (Apple silicon) | [nix-darwin-fresh-install.md](./nix-darwin-fresh-install.md) | Fresh macOS |
-| `work-mbp-01` | nix-darwin (work-managed) | [nix-darwin-fresh-install.md](./nix-darwin-fresh-install.md), Phase P9 | After IT provisioning |
+| `titan` | NixOS | [nixos-fresh-install.md](./nixos-fresh-install.md) | Blank disk |
+| `orion` | nix-darwin (Apple silicon) | [nix-darwin-fresh-install.md](./nix-darwin-fresh-install.md) | Fresh macOS |
+| `gala` | nix-darwin (work-managed) | [nix-darwin-fresh-install.md](./nix-darwin-fresh-install.md), Phase P9 | After IT provisioning |
 | `john@ajax` | Standalone Home Manager (aarch64-linux VPS) | [standalone-home-manager-bootstrap.md](./standalone-home-manager-bootstrap.md) | OS installed |
 | `apollo` / `atlas` | NixOS (Raspberry Pi 4B) | [rpi-nixos-fresh-install.md](./rpi-nixos-fresh-install.md) | Blank SD card |
 | `dietpi@apollo` | Standalone Home Manager (Raspberry Pi, legacy DietPi) | [standalone-home-manager-bootstrap.md](./standalone-home-manager-bootstrap.md) | OS installed |

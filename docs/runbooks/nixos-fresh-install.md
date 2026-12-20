@@ -26,24 +26,24 @@ Gather these items before booting the installer:
 - A NixOS graphical ISO written to a USB drive.
 - Wired Ethernet or known Wi-Fi credentials.
 - Access to the GitHub account, plus a phone to add an SSH key through the GitHub web UI.
-- A decision on the host name. For this runbook it is `john-tpd-05`, which is both `hostDir` and `hostname`.
+- A decision on the host name. For this runbook it is `titan`, which is both `hostDir` and `hostname`.
 - A backup of any existing data on the target disk. Partitioning erases the disk.
 
 Host-specific facts used throughout:
 
 | Fact | Value |
 | --- | --- |
-| hostDir | `john-tpd-05` |
-| hostname | `john-tpd-05` |
+| hostDir | `titan` |
+| hostname | `titan` |
 | username | `john` |
 | groups | networkmanager, wheel, lp, scanner |
 | shell | zsh |
 | timezone | America/Los_Angeles |
 | system.stateVersion | 25.05 |
 
-The flake output `nixosConfigurations."john-tpd-05"` exists in this repository. If you chose a different host name, confirm the matching output exists before installing. See "Adding a new host" if it does not.
+The flake output `nixosConfigurations."titan"` exists in this repository. If you chose a different host name, confirm the matching output exists before installing. See "Adding a new host" if it does not.
 
-`hosts/john-tpd-05/home.nix` is thin by design: it imports `modules/home/profiles/personal/workstation.nix` for the shared personal-workstation environment and then adds the Linux-only pieces (browsers, developer/personal/work packages, COSMIC, Hyprland, alacritty, rclone). Put shared personal configuration in the profile, not in the host file.
+`hosts/titan/home.nix` is thin by design: it imports `modules/home/profiles/personal/workstation.nix` for the shared personal-workstation environment and then adds the Linux-only pieces (browsers, developer/personal/work packages, COSMIC, Hyprland, alacritty, rclone). Put shared personal configuration in the profile, not in the host file.
 
 ## Checkpoint map
 
@@ -61,10 +61,10 @@ The flake output `nixosConfigurations."john-tpd-05"` exists in this repository. 
 
 ### P0: Host name decision and flake-output check
 
-Decide the host name now. This runbook uses `john-tpd-05` for both `hostDir` (the directory under `hosts/`) and `hostname`. The `nixosConfigurations` key is always the directory name. If you are on a machine that already has this repository cloned, confirm the output exists:
+Decide the host name now. This runbook uses `titan` for both `hostDir` (the directory under `hosts/`) and `hostname`. The `nixosConfigurations` key is always the directory name. If you are on a machine that already has this repository cloned, confirm the output exists:
 
 ```bash
-nix eval .#nixosConfigurations.john-tpd-05.config.system.build.toplevel.drvPath
+nix eval .#nixosConfigurations.titan.config.system.build.toplevel.drvPath
 ```
 
 **Checkpoint:** the command prints a `.drv` path without error.
@@ -141,7 +141,7 @@ The repository is private over SSH. The installer ISO does not have `gh`, so add
 Generate the key on the installer:
 
 ```bash
-ssh-keygen -t ed25519 -C "john@john-tpd-05"
+ssh-keygen -t ed25519 -C "john@titan"
 ```
 
 Read the public key and add it to the GitHub account:
@@ -176,18 +176,18 @@ nix shell nixpkgs#git
 Copy the generated hardware configuration into the host directory and stage it:
 
 ```bash
-cp /mnt/etc/nixos/hardware-configuration.nix /mnt/home/john/.dotfiles/hosts/john-tpd-05/hardware-configuration.nix
+cp /mnt/etc/nixos/hardware-configuration.nix /mnt/home/john/.dotfiles/hosts/titan/hardware-configuration.nix
 cd /mnt/home/john/.dotfiles
-git add hosts/john-tpd-05/hardware-configuration.nix
+git add hosts/titan/hardware-configuration.nix
 ```
 
 **Checkpoint:** confirm the file is tracked:
 
 ```bash
-git ls-files --error-unmatch hosts/john-tpd-05/hardware-configuration.nix
+git ls-files --error-unmatch hosts/titan/hardware-configuration.nix
 ```
 
-Expected output is the path itself, `hosts/john-tpd-05/hardware-configuration.nix`.
+Expected output is the path itself, `hosts/titan/hardware-configuration.nix`.
 
 **If it fails:** confirm the host directory exists and the copy succeeded. If the host directory does not exist, follow "Adding a new host" first.
 
@@ -197,7 +197,7 @@ Enable flakes for the installer and run `nixos-install` against the flake output
 
 ```bash
 cd /mnt/home/john/.dotfiles
-nixos-install --flake .#john-tpd-05 --root /mnt --option experimental-features "nix-command flakes"
+nixos-install --flake .#titan --root /mnt --option experimental-features "nix-command flakes"
 ```
 
 If your installer's Nix already enables flakes, omit the `--option` argument. If it does not accept it, set the option through the environment instead: `export NIX_CONFIG='experimental-features = nix-command flakes'`.
@@ -305,7 +305,7 @@ If a configuration switch breaks the system:
 sudo nixos-rebuild switch --rollback
 ```
 
-If the system does not boot and no generation works, boot the NixOS ISO and reinstall using this runbook. The committed `hosts/john-tpd-05/hardware-configuration.nix` contains UUIDs from the previous install; regenerate it during the reinstall as described in P3 and P4.
+If the system does not boot and no generation works, boot the NixOS ISO and reinstall using this runbook. The committed `hosts/titan/hardware-configuration.nix` contains UUIDs from the previous install; regenerate it during the reinstall as described in P3 and P4.
 
 ## Adding a new host
 
@@ -314,7 +314,7 @@ To add a host that does not exist in the flake yet:
 1. Copy the closest existing host directory:
 
 ```bash
-cp -r hosts/john-tpd-05 hosts/new-host
+cp -r hosts/titan hosts/new-host
 ```
 
 2. Add the `nixosConfigurations` output in `flake.nix`, following the existing entries.

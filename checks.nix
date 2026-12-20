@@ -43,7 +43,7 @@ let
     lib.unique (builtins.filter (n: builtins.elem n forbidden) names);
 
   # 1. airgap-eval: pure Nix evaluation assertions on work hosts.
-  workCfg = darwinConfigurations."work-mbp-01".config;
+  workCfg = darwinConfigurations."gala".config;
   workHmCfg = workCfg.home-manager.users.johnslin;
   nimbusCfg = homeConfigurations."johnslin@nimbus".config;
 
@@ -63,28 +63,34 @@ let
 
   airgapEvalFailures = lib.flatten [
     (lib.optional (workCfg.networking.hostName != null)
-      "work-mbp-01: networking.hostName must be null, got ${toString workCfg.networking.hostName}"
+      "gala: networking.hostName must be null, got ${toString workCfg.networking.hostName}"
+    )
+    (lib.optional (workCfg.networking.localHostName != null)
+      "gala: networking.localHostName must be null, got ${toString workCfg.networking.localHostName}"
+    )
+    (lib.optional (workCfg.networking.computerName != null)
+      "gala: networking.computerName must be null, got ${toString workCfg.networking.computerName}"
     )
     (lib.optional (workCfg.services.tailscale.enable or false)
-      "work-mbp-01: services.tailscale.enable must be false"
+      "gala: services.tailscale.enable must be false"
     )
     (lib.optional (workHmCfg.programs.opencode.enable or false)
-      "work-mbp-01: home-manager programs.opencode.enable must be false"
+      "gala: home-manager programs.opencode.enable must be false"
     )
     (lib.optional (workSystemForbidden != [ ])
-      "work-mbp-01: forbidden packages in environment.systemPackages: ${lib.concatStringsSep ", " workSystemForbidden}"
+      "gala: forbidden packages in environment.systemPackages: ${lib.concatStringsSep ", " workSystemForbidden}"
     )
     (lib.optional (workHomebrewForbidden != [ ])
-      "work-mbp-01: forbidden packages in homebrew.{casks,brews}: ${lib.concatStringsSep ", " workHomebrewForbidden}"
+      "gala: forbidden packages in homebrew.{casks,brews}: ${lib.concatStringsSep ", " workHomebrewForbidden}"
     )
     (lib.optional (workHmForbidden != [ ])
-      "work-mbp-01: forbidden packages in home.packages: ${lib.concatStringsSep ", " workHmForbidden}"
+      "gala: forbidden packages in home.packages: ${lib.concatStringsSep ", " workHmForbidden}"
     )
     (lib.optional (workHmCfg.home.file.".gmailctl/config.jsonnet".enable or false)
-      "work-mbp-01: home.file must not contain .gmailctl/config.jsonnet"
+      "gala: home.file must not contain .gmailctl/config.jsonnet"
     )
     (lib.optional (workHmCfg.home.file.".agents/AGENTS.md".enable or false)
-      "work-mbp-01: home.file must not contain .agents/AGENTS.md"
+      "gala: home.file must not contain .agents/AGENTS.md"
     )
     (lib.optional (nimbusCfg.shpool.personal.enable or false)
       "johnslin@nimbus: shpool.personal.enable must be false"
@@ -118,7 +124,7 @@ let
     map (n: "${relDir}/${n}") names;
 
   airgapScannedFiles =
-    (nixFilesIn "hosts/work-mbp-01")
+    (nixFilesIn "hosts/gala")
     ++ (nixFilesIn "hosts/nimbus")
     ++ [
       "modules/darwin/profiles/base.nix"

@@ -115,7 +115,11 @@
             (mkUserConfig { inherit hostDir username; })
           ]
           ++ nixpkgs.lib.optional (hostname != null) {
-            networking.hostName = hostname;
+            networking = {
+              hostName = hostname;
+              localHostName = hostname;
+              computerName = hostname;
+            };
           };
         };
 
@@ -142,9 +146,9 @@
           extraSpecialArgs = { inherit inputs; };
         };
       nixosConfigurations = {
-        "john-tpd-05" = mkNixosSystem {
-          hostDir = "john-tpd-05";
-          hostname = "john-tpd-05";
+        "titan" = mkNixosSystem {
+          hostDir = "titan";
+          hostname = "titan";
           username = "john";
         };
         "apollo" = mkRpiNixosSystem {
@@ -160,16 +164,16 @@
       };
 
       darwinConfigurations = {
-        "john-mba-03" = mkDarwinSystem {
-          hostDir = "john-mba-03";
-          hostname = "john-mba-03";
+        "orion" = mkDarwinSystem {
+          hostDir = "orion";
+          hostname = "orion";
           system = "aarch64-darwin";
           username = "john";
         };
 
-        # No hostname: work-mbp-01 keeps the hostname IT assigned.
-        "work-mbp-01" = mkDarwinSystem {
-          hostDir = "work-mbp-01";
+        # No hostname: gala keeps the hostname IT assigned.
+        "gala" = mkDarwinSystem {
+          hostDir = "gala";
           system = "aarch64-darwin";
           username = "johnslin";
         };

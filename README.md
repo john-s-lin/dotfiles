@@ -18,20 +18,20 @@ Every flake output is either a personal machine or a work machine, and personal 
 flowchart LR
   flake["flake.nix<br/>(+ modules/cache.nix)"]
 
-  flake --> tpd["john-tpd-05 (NixOS)"]
+  flake --> tpd["titan (NixOS)"]
   tpd --> tpd_leaves["hardware-configuration<br/>desktop/{cosmic,greeter,hyprland}<br/>fonts, packages/default, gc/default<br/>services/{fingerprint,keyd,networking,printing,sound,vpn}"]
 
   flake --> rpi_hosts["apollo, atlas (NixOS RPi)"]
   rpi_hosts --> rpi["modules/server/rpi.nix"]
   rpi --> rpi_leaves["nixos-raspberrypi base + sd-image<br/>gc/default, services/{tailscale,cockpit}"]
 
-  flake --> mba["john-mba-03 (Darwin)"]
+  flake --> mba["orion (Darwin)"]
   mba --> mba_vpn["darwin/packages/vpn"]
   mba --> d_personal["darwin/profiles/personal.nix"]
   d_personal --> d_pers_leaves["packages/localsend, darwin/services/tailscale<br/>darwin/packages/{ai,personal,rclone}"]
   d_personal --> d_base
 
-  flake --> wmbp["work-mbp-01 (Darwin, work)"]:::work
+  flake --> wmbp["gala (Darwin, work)"]:::work
   wmbp --> d_base["darwin/profiles/base.nix"]
   d_base --> d_base_leaves["fonts, packages/default, gc/darwin<br/>darwin/defaults, darwin/packages/common"]
 
@@ -43,10 +43,10 @@ flowchart LR
 ```mermaid
 flowchart LR
   %% Workstations (top lane)
-  tpd["john-tpd-05"] --> tpd_extra["packages/{browsers,developer,personal,work}<br/>desktop/{cosmic,hypr}, home/{alacritty,rclone}"]
+  tpd["titan"] --> tpd_extra["packages/{browsers,developer,personal,work}<br/>desktop/{cosmic,hypr}, home/{alacritty,rclone}"]
   tpd --> p_ws_pers
-  mba["john-mba-03"] --> p_ws_pers["profiles/personal/workstation.nix"]
-  wmbp["work-mbp-01 (work)"]:::work --> p_ws
+  mba["orion"] --> p_ws_pers["profiles/personal/workstation.nix"]
+  wmbp["gala (work)"]:::work --> p_ws
 
   p_ws_pers --> p_ws_pers_leaves["home/{antigravity,gmailctl,zed}"]
   p_ws_pers --> p_ws["profiles/workstation.nix"]

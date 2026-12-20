@@ -1,8 +1,8 @@
 # Default host names
-darwin_host := "john-mba-03"
-nixos_host  := "john-tpd-05"
+darwin_host := "orion"
+nixos_host  := "titan"
 home_host   := "dietpi@atlas"
-work_host   := "work-mbp-01"
+work_host   := "gala"
 nimbus_host := "johnslin@nimbus"
 
 # Run nixos-rebuild switch

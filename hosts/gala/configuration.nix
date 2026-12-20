@@ -11,8 +11,11 @@
 
   assertions = [
     {
-      assertion = config.networking.hostName == null;
-      message = "work-mbp-01 must not set networking.hostName (IT owns the hostname).";
+      assertion =
+        config.networking.hostName == null
+        && config.networking.localHostName == null
+        && config.networking.computerName == null;
+      message = "gala must not set networking.{hostName,localHostName,computerName} (IT owns the hostname).";
     }
   ];
 

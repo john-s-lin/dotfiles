@@ -1,6 +1,6 @@
 # nix-darwin Fresh-Install Runbook
 
-This runbook takes a fresh macOS installation to a working nix-darwin setup running this repository's configuration. It covers the Apple-silicon personal Mac (`john-mba-03`). The work-managed Mac variant is covered in Phase P9.
+This runbook takes a fresh macOS installation to a working nix-darwin setup running this repository's configuration. It covers the Apple-silicon personal Mac (`orion`). The work-managed Mac variant is covered in Phase P9.
 
 ## When to use this runbook
 
@@ -24,7 +24,7 @@ Gather these items before you begin:
 
 - Administrator access to the Mac.
 - A GitHub account and a phone with the GitHub web UI (for adding an SSH key).
-- A decision on the host name. This runbook uses `john-mba-03` for Apple silicon. The work-managed Mac uses `work-mbp-01` and the username `johnslin`. In `flake.nix`, `hostDir` is the directory under `hosts/` and `hostname` is the machine name; on the personal Macs they are the same string.
+- A decision on the host name. This runbook uses `orion` for Apple silicon. The work-managed Mac uses `gala` and the username `johnslin`. In `flake.nix`, `hostDir` is the directory under `hosts/` and `hostname` is the machine name; on the personal Macs they are the same string.
 - A decision on the Apple ID: sign in during Setup Assistant or skip it. The configuration does not require an Apple ID.
 - A backup of any existing data on the target disk. Reinstalling macOS erases the disk.
 - A decision on the Nix installation method: the upstream multi-user installer or Determinate Nix. See Phase P2 for the tradeoff.
@@ -37,12 +37,12 @@ Host-specific facts used throughout:
 
 | Fact | Apple silicon |
 | --- | --- |
-| hostDir, hostname | `john-mba-03` |
+| hostDir, hostname | `orion` |
 | system | `aarch64-darwin` |
 | username | `john` |
 | home directory | `/Users/john` |
 
-The flake output `darwinConfigurations."john-mba-03"` exists in this repository. If you chose a different host name, confirm the matching output exists before installing. See "Adding a new host" if it does not.
+The flake output `darwinConfigurations."orion"` exists in this repository. If you chose a different host name, confirm the matching output exists before installing. See "Adding a new host" if it does not.
 
 ## Checkpoint map
 
@@ -57,16 +57,16 @@ The flake output `darwinConfigurations."john-mba-03"` exists in this repository.
 | P6 | Verify the system | Generation, Homebrew, defaults, Tailscale |
 | P7 | Recovery drill and rollback path | `darwin-rebuild --rollback` works |
 | P8 | Enable FileVault | FileVault is On |
-| P9 | Work-managed Mac variant | Generation on `work-mbp-01` |
+| P9 | Work-managed Mac variant | Generation on `gala` |
 
 ## Phases
 
 ### P0: Host name decision and flake-output check
 
-Decide the host name now. This runbook uses `john-mba-03` for both `hostDir` and `hostname`. The `darwinConfigurations` key is always the directory name. If you are on a machine that already has this repository cloned, confirm the output exists:
+Decide the host name now. This runbook uses `orion` for both `hostDir` and `hostname`. The `darwinConfigurations` key is always the directory name. If you are on a machine that already has this repository cloned, confirm the output exists:
 
 ```bash
-nix eval .#darwinConfigurations.john-mba-03.config.system.build.toplevel.drvPath
+nix eval .#darwinConfigurations.orion.config.system.build.toplevel.drvPath
 ```
 
 **Checkpoint:** the command prints a `.drv` path without error.
@@ -109,7 +109,7 @@ Follow the prompts. Open a new terminal or run `source /nix/var/nix/profiles/def
 
 #### Determinate Nix
 
-Determinate Nix includes its own daemon and garbage-collection behavior. If you choose this path, read the caveat in "Work-managed Mac" and in this section. The repository's `modules/gc/darwin.nix` sets `nix.gc.automatic = true`, which conflicts with Determinate's GC. The committed `hosts/work-mbp-01/configuration.nix` documents the workaround as a commented `nix.enable = false;` line. Do not edit committed host config for a personal Mac; choose the upstream installer if you want the repository's GC module to work as written. See Phase P9 for the work-managed variant.
+Determinate Nix includes its own daemon and garbage-collection behavior. If you choose this path, read the caveat in "Work-managed Mac" and in this section. The repository's `modules/gc/darwin.nix` sets `nix.gc.automatic = true`, which conflicts with Determinate's GC. The committed `hosts/gala/configuration.nix` documents the workaround as a commented `nix.enable = false;` line. Do not edit committed host config for a personal Mac; choose the upstream installer if you want the repository's GC module to work as written. See Phase P9 for the work-managed variant.
 
 To install Determinate Nix:
 
@@ -189,7 +189,7 @@ The repository is private over SSH. The fresh Mac does not have `gh`, so add an 
 Generate the key on the Mac:
 
 ```bash
-ssh-keygen -t ed25519 -C "john@john-mba-03"
+ssh-keygen -t ed25519 -C "john@orion"
 ```
 
 Read the public key and add it to the GitHub account through the web UI:
@@ -232,7 +232,7 @@ Expected output: no output (clean tree).
 The first switch uses `nix run` to fetch nix-darwin and apply the flake. It requires the user to be an administrator and prompts for sudo. Run it from the repository root:
 
 ```bash
-nix run nix-darwin/master -- switch --flake .#john-mba-03
+nix run nix-darwin/master -- switch --flake .#orion
 ```
 
 The first switch takes several minutes and downloads the nix-darwin and Home Manager closures. After the first switch, `darwin-rebuild` and `just` exist. Confirm `darwin-rebuild` is on `PATH`:
@@ -263,7 +263,7 @@ Confirm Homebrew matches the configuration:
 brew bundle check --verbose
 ```
 
-Expected output: the command reports that all dependencies are satisfied. If it reports missing casks, run `darwin-rebuild switch --flake .#john-mba-03` again after reading the output.
+Expected output: the command reports that all dependencies are satisfied. If it reports missing casks, run `darwin-rebuild switch --flake .#orion` again after reading the output.
 
 Spot-check a macOS default that the configuration sets:
 
@@ -295,7 +295,7 @@ ls ~/.local/state/nix/profiles/
 
 **Checkpoint:** all of the above commands succeed. `darwin-rebuild --list-generations` shows a generation, `brew bundle check --verbose` reports satisfied, `defaults read` returns a value, and `tailscale status` lists the machine.
 
-**If it fails:** for a missing generation, re-run the first switch. For Homebrew drift, run `darwin-rebuild switch --flake .#john-mba-03` and read the Homebrew output. For a missing default, run `darwin-rebuild switch --flake .#john-mba-03` again and confirm `modules/darwin/defaults.nix` is imported by the host config. For Tailscale, run `sudo tailscale up` and confirm the daemon is running. For Home Manager, confirm the username matches the flake. If the system is unbootable or a switch breaks the desktop, use "Recovery and rollback".
+**If it fails:** for a missing generation, re-run the first switch. For Homebrew drift, run `darwin-rebuild switch --flake .#orion` and read the Homebrew output. For a missing default, run `darwin-rebuild switch --flake .#orion` again and confirm `modules/darwin/defaults.nix` is imported by the host config. For Tailscale, run `sudo tailscale up` and confirm the daemon is running. For Home Manager, confirm the username matches the flake. If the system is unbootable or a switch breaks the desktop, use "Recovery and rollback".
 
 ### P7: Recovery drill and rollback path
 
@@ -337,21 +337,21 @@ Expected output: `FileVault is On.`
 
 ### P9: Work-managed Mac variant
 
-This variant is for the IT-provisioned work Mac (`work-mbp-01`, `aarch64-darwin`, user `johnslin`). Start after IT has provisioned the Mac and you have an admin account. Do not run the Setup Assistant phases; IT has already done that. Skip Phase P1 and Phase P8 (FileVault) as IT controls those settings. Follow the Determinate Nix path in Phase P2.
+This variant is for the IT-provisioned work Mac (`gala`, `aarch64-darwin`, user `johnslin`). Start after IT has provisioned the Mac and you have an admin account. Do not run the Setup Assistant phases; IT has already done that. Skip Phase P1 and Phase P8 (FileVault) as IT controls those settings. Follow the Determinate Nix path in Phase P2.
 
-The flake output for `work-mbp-01` sets `username = "johnslin"` and does not set a hostname. Its system config imports the neutral `modules/darwin/profiles/base.nix` (fonts, packages, `modules/darwin/defaults.nix`, `modules/darwin/packages/common.nix`, and `modules/gc/darwin.nix`) and never `modules/darwin/profiles/personal.nix`; its Home Manager config imports the neutral `modules/home/profiles/workstation.nix` and never anything under `modules/home/profiles/personal/`.
+The flake output for `gala` sets `username = "johnslin"` and does not set a hostname. Its system config imports the neutral `modules/darwin/profiles/base.nix` (fonts, packages, `modules/darwin/defaults.nix`, `modules/darwin/packages/common.nix`, and `modules/gc/darwin.nix`) and never `modules/darwin/profiles/personal.nix`; its Home Manager config imports the neutral `modules/home/profiles/workstation.nix` and never anything under `modules/home/profiles/personal/`.
 
-On the Determinate path, `modules/gc/darwin.nix` (`nix.gc.automatic = true`) conflicts with Determinate's GC. The committed `hosts/work-mbp-01/configuration.nix` documents the workaround as a commented `nix.enable = false;` line. Do not edit committed host config to work around this; document the caveat and follow IT's instructions for the work Mac.
+On the Determinate path, `modules/gc/darwin.nix` (`nix.gc.automatic = true`) conflicts with Determinate's GC. The committed `hosts/gala/configuration.nix` documents the workaround as a commented `nix.enable = false;` line. Do not edit committed host config to work around this; document the caveat and follow IT's instructions for the work Mac.
 
 The first switch for the work Mac is:
 
 ```bash
-nix run nix-darwin/master -- switch --flake .#work-mbp-01
+nix run nix-darwin/master -- switch --flake .#gala
 ```
 
-**Checkpoint:** the switch completes without error and `darwin-rebuild --list-generations` shows a generation for `work-mbp-01`.
+**Checkpoint:** the switch completes without error and `darwin-rebuild --list-generations` shows a generation for `gala`.
 
-**If it fails:** confirm you are on the `johnslin` account and that IT has installed the Determinate Nix daemon. If the GC conflict blocks the switch, read the committed commented `nix.enable = false;` line in `hosts/work-mbp-01/configuration.nix` and follow IT's policy. Do not edit the committed host config.
+**If it fails:** confirm you are on the `johnslin` account and that IT has installed the Determinate Nix daemon. If the GC conflict blocks the switch, read the committed commented `nix.enable = false;` line in `hosts/gala/configuration.nix` and follow IT's policy. Do not edit the committed host config.
 
 ## Post-install tasks
 
@@ -381,20 +381,20 @@ darwin-rebuild --rollback
 
 To add a personal Mac that does not exist in the flake yet:
 
-1. Create the host directory by copying an existing personal Mac host such as `hosts/john-mba-03/`:
+1. Create the host directory by copying an existing personal Mac host such as `hosts/orion/`:
 
 ```bash
-cp -r hosts/john-mba-03 hosts/john-mba-05
+cp -r hosts/orion hosts/new-host
 ```
 
-Replace `john-mba-05` with the host name you chose. A personal Mac's `home.nix` imports `../../modules/home/profiles/personal/workstation.nix` and its `configuration.nix` imports `../../modules/darwin/profiles/personal.nix`. Add anything machine-specific on top of that; do not fork the shared profiles.
+Replace `new-host` with the host name you chose. A personal Mac's `home.nix` imports `../../modules/home/profiles/personal/workstation.nix` and its `configuration.nix` imports `../../modules/darwin/profiles/personal.nix`. Add anything machine-specific on top of that; do not fork the shared profiles.
 
 2. Add the `darwinConfigurations` output in `flake.nix`, following the existing entries. `hostDir` is the directory under `hosts/`, `hostname` is the machine's hostname, and `system`/`username` select the platform and user. Omit `hostname` on a machine whose hostname is not yours to set (see P9). For example:
 
 ```nix
-"john-mba-05" = mkDarwinSystem {
-  hostDir = "john-mba-05";
-  hostname = "john-mba-05";
+"new-host" = mkDarwinSystem {
+  hostDir = "new-host";
+  hostname = "new-host";
   system = "aarch64-darwin";
   username = "john";
 };
