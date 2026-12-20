@@ -161,6 +161,9 @@
   users.users.${username} = {
     isNormalUser = true;
     description = "John";
+    # Keep systemd user services (e.g. hermes-gateway) alive across reboots and
+    # after SSH disconnects.
+    linger = true;
     # Used only for local TTY console login on first boot (SSH password auth is
     # disabled). Run `passwd` immediately after first boot; NixOS does not
     # overwrite an existing user's password on subsequent rebuilds.
