@@ -20,7 +20,7 @@
     noctalia = {
       url = "github:noctalia-dev/noctalia/cachix";
     };
-    # Daily-updated AI coding agents (antigravity-cli, opencode2, pi).
+    # Daily-updated AI coding agents (antigravity-cli, opencode2, pi, hermes-agent).
     # Do not follow repo nixpkgs so derivations hit cache.numtide.com.
     llm-agents = {
       url = "github:numtide/llm-agents.nix";
