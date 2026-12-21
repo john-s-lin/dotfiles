@@ -109,7 +109,7 @@ Follow the prompts. Open a new terminal or run `source /nix/var/nix/profiles/def
 
 #### Determinate Nix
 
-Determinate Nix includes its own daemon and garbage-collection behavior. If you choose this path, read the caveat in "Work-managed Mac" and in this section. The repository's `modules/gc/darwin.nix` sets `nix.gc.automatic = true`, which conflicts with Determinate's GC. The committed `hosts/gala/configuration.nix` documents the workaround as a commented `nix.enable = false;` line. Do not edit committed host config for a personal Mac; choose the upstream installer if you want the repository's GC module to work as written. See Phase P9 for the work-managed variant.
+Determinate Nix includes its own daemon and garbage-collection behavior. If you choose this path, read the caveat in "Work-managed Mac" and in this section. The repository's `modules/gc/darwin.nix` sets `nix.gc.automatic = true`, which conflicts with Determinate's GC (`hosts/gala/configuration.nix` disables both via `nix.enable = false;` and `nix.gc.automatic = lib.mkForce false;`). Do not edit committed host config for a personal Mac; choose the upstream installer if you want the repository's GC module to work as written. See Phase P9 for the work-managed variant.
 
 To install Determinate Nix:
 
@@ -341,7 +341,7 @@ This variant is for the IT-provisioned work Mac (`gala`, `aarch64-darwin`, user 
 
 The flake output for `gala` sets `username = "johnslin"` and does not set a hostname. Its system config imports the neutral `modules/darwin/profiles/base.nix` (fonts, packages, `modules/darwin/defaults.nix`, `modules/darwin/packages/common.nix`, and `modules/gc/darwin.nix`) and never `modules/darwin/profiles/personal.nix`; its Home Manager config imports the neutral `modules/home/profiles/workstation.nix` and never anything under `modules/home/profiles/personal/`.
 
-On the Determinate path, `modules/gc/darwin.nix` (`nix.gc.automatic = true`) conflicts with Determinate's GC. The committed `hosts/gala/configuration.nix` documents the workaround as a commented `nix.enable = false;` line. Do not edit committed host config to work around this; document the caveat and follow IT's instructions for the work Mac.
+`hosts/gala/configuration.nix` sets `nix.enable = false;` and `nix.gc.automatic = lib.mkForce false;` so `nix-darwin` leaves the Nix daemon, build users, and `/etc/nix/nix.conf` to the external Nix installer (avoiding both Determinate/Lix daemon conflicts and unnecessary `dscl`/LaunchDaemon churn on IT-managed Macs). `hosts/gala/home.nix` sets `nix.package = pkgs.nix;` so Home Manager activation still finds `nix-build` and `nix-env` when `nix.enable = false`.
 
 The first switch for the work Mac is:
 
@@ -351,7 +351,7 @@ nix run nix-darwin/master -- switch --flake .#gala
 
 **Checkpoint:** the switch completes without error and `darwin-rebuild --list-generations` shows a generation for `gala`.
 
-**If it fails:** confirm you are on the `johnslin` account and that IT has installed the Determinate Nix daemon. If the GC conflict blocks the switch, read the committed commented `nix.enable = false;` line in `hosts/gala/configuration.nix` and follow IT's policy. Do not edit the committed host config.
+**If it fails:** confirm you are on the `johnslin` account and that an external Nix daemon (upstream, Lix, or Determinate) is installed and running.
 
 ## Post-install tasks
 
