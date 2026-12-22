@@ -1,13 +1,9 @@
-{ config, pkgs, ... }:
+{ config, ... }:
 {
   imports = [
     # Neutral workstation profile: never import from profiles/personal/.
     ../../modules/home/profiles/workstation.nix
   ];
-
-  # With nix.enable = false on nix-darwin, sudo -u johnslin strips PATH before
-  # Home Manager activation, so HM needs nix.package set to find nix-build/nix-env.
-  nix.package = pkgs.nix;
 
   home.sessionPath = [
     "/run/current-system/sw/bin"

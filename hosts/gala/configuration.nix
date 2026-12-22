@@ -20,24 +20,11 @@
     }
   ];
 
-  # Disable nix-darwin's Nix management on this work-managed Mac so activation
-  # does not run unconditional `dscl` writes against _nixbld* build users,
-  # rewrite /etc/nix/nix.conf, or reload org.nixos.nix-daemon / org.nixos.nix-gc
-  # LaunchDaemons—all of which trip endpoint security monitoring on rebuilds.
-  nix.enable = false;
-  nix.gc.automatic = lib.mkForce false;
-
-  # When transitioning from nix.enable = true to false, nix-darwin deletes the
-  # stale /etc/nix/nix.conf symlink without restoring the installer's backup.
-  # Restore it automatically once; no-op on subsequent rebuilds.
-  system.activationScripts.postActivation.text = ''
-    if [ ! -e /etc/nix/nix.conf ] && [ -f /etc/nix/nix.conf.before-nix-darwin ]; then
-      cp /etc/nix/nix.conf.before-nix-darwin /etc/nix/nix.conf
-    fi
-    if [ ! -e /etc/nix/nix.custom.conf ] && [ -f /etc/nix/nix.custom.conf.before-nix-darwin ]; then
-      cp /etc/nix/nix.custom.conf.before-nix-darwin /etc/nix/nix.custom.conf
-    fi
-  '';
+  # Disable build-user reaping on this managed Mac: after each local build,
+  # nix-daemon drops to a _nixbld* UID and calls kill(-1, SIGKILL), which emits
+  # ES_EVENT_TYPE_AUTH_SIGNAL against protected security extensions on macOS.
+  # Local builds run as root instead; nix-darwin still manages GC and Homebrew.
+  nix.settings.build-users-group = lib.mkForce "";
 
   environment.shells = [ pkgs.zsh ];
 

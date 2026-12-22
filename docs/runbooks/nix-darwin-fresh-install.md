@@ -109,7 +109,7 @@ Follow the prompts. Open a new terminal or run `source /nix/var/nix/profiles/def
 
 #### Determinate Nix
 
-Determinate Nix includes its own daemon and garbage-collection behavior. If you choose this path, read the caveat in "Work-managed Mac" and in this section. The repository's `modules/gc/darwin.nix` sets `nix.gc.automatic = true`, which conflicts with Determinate's GC (`hosts/gala/configuration.nix` disables both via `nix.enable = false;` and `nix.gc.automatic = lib.mkForce false;`). Do not edit committed host config for a personal Mac; choose the upstream installer if you want the repository's GC module to work as written. See Phase P9 for the work-managed variant.
+Determinate Nix includes its own daemon and garbage-collection behavior. If you choose this path, read the caveat in Phase P9. The repository's `modules/gc/darwin.nix` sets `nix.gc.automatic = true`, which conflicts with Determinate's GC and requires disabling `nix-darwin`'s Nix management (`nix.enable = false;` and `nix.gc.automatic = lib.mkForce false;`, plus `nix.package = pkgs.nix;` in Home Manager). Do not edit committed host config for a personal Mac; choose the upstream installer if you want the repository's GC module to work as written.
 
 To install Determinate Nix:
 
@@ -337,11 +337,11 @@ Expected output: `FileVault is On.`
 
 ### P9: Work-managed Mac variant
 
-This variant is for the IT-provisioned work Mac (`gala`, `aarch64-darwin`, user `johnslin`). Start after IT has provisioned the Mac and you have an admin account. Do not run the Setup Assistant phases; IT has already done that. Skip Phase P1 and Phase P8 (FileVault) as IT controls those settings. Follow the Determinate Nix path in Phase P2.
+This variant is for the IT-provisioned work Mac (`gala`, `aarch64-darwin`, user `johnslin`). Start after IT has provisioned the Mac and you have an admin account. Do not run the Setup Assistant phases; IT has already done that. Skip Phase P1 and Phase P8 (FileVault) as IT controls those settings. Follow the upstream multi-user installer path in Phase P2 so `nix-darwin` can manage `/etc/nix/nix.conf` and GC out of the box.
 
 The flake output for `gala` sets `username = "johnslin"` and does not set a hostname. Its system config imports the neutral `modules/darwin/profiles/base.nix` (fonts, packages, `modules/darwin/defaults.nix`, `modules/darwin/packages/common.nix`, and `modules/gc/darwin.nix`) and never `modules/darwin/profiles/personal.nix`; its Home Manager config imports the neutral `modules/home/profiles/workstation.nix` and never anything under `modules/home/profiles/personal/`.
 
-`hosts/gala/configuration.nix` sets `nix.enable = false;` and `nix.gc.automatic = lib.mkForce false;` so `nix-darwin` leaves the Nix daemon, build users, and `/etc/nix/nix.conf` to the external Nix installer (avoiding both Determinate/Lix daemon conflicts and unnecessary `dscl`/LaunchDaemon churn on IT-managed Macs). `hosts/gala/home.nix` sets `nix.package = pkgs.nix;` so Home Manager activation still finds `nix-build` and `nix-env` when `nix.enable = false`.
+`hosts/gala/configuration.nix` sets `nix.settings.build-users-group = lib.mkForce "";` so local Nix builds skip `kill(-1, SIGKILL)` build-user reaping, which otherwise triggers macOS Endpoint Security signal-tamper alerts on IT-managed Macs. If you use Determinate Nix instead of the upstream installer, `nix-darwin` cannot manage Nix or GC: set `nix.enable = false;` and `nix.gc.automatic = lib.mkForce false;` in `hosts/gala/configuration.nix`, set `nix.package = pkgs.nix;` in `hosts/gala/home.nix`, and add `build-users-group =` to `/etc/nix/nix.custom.conf`.
 
 The first switch for the work Mac is:
 
@@ -351,7 +351,7 @@ nix run nix-darwin/master -- switch --flake .#gala
 
 **Checkpoint:** the switch completes without error and `darwin-rebuild --list-generations` shows a generation for `gala`.
 
-**If it fails:** confirm you are on the `johnslin` account and that an external Nix daemon (upstream, Lix, or Determinate) is installed and running.
+**If it fails:** confirm you are on the `johnslin` account and that a Nix daemon is installed and running. If a Determinate GC conflict blocks the switch, follow the Determinate Nix note above.
 
 ## Post-install tasks
 
