@@ -260,6 +260,8 @@ Both hosts run Tailscale-only Pi-hole v6 (`modules/services/pihole.nix`, upstrea
 
 ### Dual-site Tailscale DNS (`apollo` + `atlas`)
 
+See [docs/tailscale-pihole-dns.md](../tailscale-pihole-dns.md) for the full Tailscale + Pi-hole DNS architecture, MagicDNS reverse-lookup setup (`revServers`), loop prevention (`--accept-dns=false`), and verification commands.
+
 - Add both `apollo` and `atlas` Tailscale IPs under Tailscale Admin Console -> **DNS** -> **Global nameservers** (with **Override local DNS** enabled).
 - Place `apollo` first when on the West Coast (San Jose) and reorder `atlas` first when on the East Coast (Toronto); the secondary host provides automatic failover.
 - On `atlas`, approve the advertised **exit node** in the Tailscale Admin Console after first boot.

@@ -35,9 +35,18 @@
           "1.1.1.3"
           "1.0.0.3"
         ];
+        # Resolve Tailscale client IPs to MagicDNS hostnames in Pi-hole logs.
+        revServers = [
+          "true,100.64.0.0/10,100.100.100.100"
+        ];
       };
     };
   };
+
+  # Prevent DNS loops when this host is a Tailscale Global Nameserver with
+  # "Override DNS servers" enabled; tailscaled still serves MagicDNS locally
+  # on 100.100.100.100 for revServers PTR lookups.
+  services.tailscale.extraSetFlags = [ "--accept-dns=false" ];
 
   services.pihole-web = {
     enable = true;
