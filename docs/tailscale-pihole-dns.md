@@ -106,3 +106,8 @@ Run these checks after any Pi-hole or Tailscale DNS change:
 - **Ads still appear in browsers**: Chrome, Firefox, and Safari (iCloud Private Relay) may use DNS-over-HTTPS (DoH), bypassing system/Tailscale DNS. Disable Secure DNS / Private Relay if blocking is bypassed.
 - **All clients show up as a single IP**: occurs if Tailscale DNS points to Pi-hole's LAN IP through a subnet router with SNAT enabled (`--snat-subnet-routes=true`), or if a container proxy NATs traffic. Always point Tailscale Global Nameservers directly at Pi-hole's `100.x.y.z` Tailscale IP.
 - **Single point of failure**: while only `atlas` is listed in Global Nameservers with **Override DNS servers** enabled, taking `atlas` offline breaks DNS across the tailnet. Adding `apollo` as a second Pi-hole resolves this.
+- **Bare MagicDNS hostnames fail on macOS (`nix-darwin` `tailscaled`)**: open-source `tailscaled` registers a Supplemental DNS resolver whose `SearchDomains` is dropped in favor of Wi-Fi's DHCP search domain (e.g., `home`), so `atlas` fails to resolve while `atlas.<tailnet>.ts.net` works. Set the MagicDNS suffix locally on Wi-Fi without checking it into git:
+
+  ```bash
+  networksetup -setsearchdomains Wi-Fi "$(tailscale status --json | jq -r .MagicDNSSuffix)"
+  ```

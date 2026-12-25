@@ -256,7 +256,10 @@ Both hosts run Tailscale-only Pi-hole v6 (`modules/services/pihole.nix`, upstrea
 
    Access Actual at `https://apollo.<tailnet>.ts.net`. Rotate any service credentials after verifying migration from `atlas`.
 
-> **Future custom domain (`https://budget.johnlin.ca`):** `johnlin.ca` DNS is hosted on Cloudflare. To switch from the `ts.net` URL later without exposing `apollo` publicly or compiling custom Go plugins, enable `security.acme` with `dnsProvider = "cloudflare"` (backed by cached `lego`, reading `CF_DNS_API_TOKEN` from a root-only `/var/lib/acme/cloudflare.env`), front `127.0.0.1:5006` with stock cached `services.caddy` (`useACMEHost = "budget.johnlin.ca"`), and point `budget.johnlin.ca` at `apollo`'s Tailscale IP.
+> **Future custom domains (`<service>.<host>.johnlin.ca` & `budget.johnlin.ca`):** `johnlin.ca` DNS is hosted on Cloudflare. To move off `ts.net` URLs and Pi-hole's self-signed/HTTP `:8080` UI without exposing either Pi publicly or compiling custom Go plugins:
+> - Add wildcard `A` records in Cloudflare: `*.apollo.johnlin.ca` → `apollo`'s Tailscale IP, `*.atlas.johnlin.ca` → `atlas`'s Tailscale IP, and `budget.johnlin.ca` → `apollo`'s Tailscale IP.
+> - Enable `security.acme` with `dnsProvider = "cloudflare"` (backed by cached `lego`, reading `CF_DNS_API_TOKEN` from a root-only `/var/lib/acme/cloudflare.env`) to issue per-host wildcard certs (`*.apollo.johnlin.ca` + `budget.johnlin.ca` on `apollo`; `*.atlas.johnlin.ca` on `atlas`, since a single `*.johnlin.ca` wildcard only covers one subdomain level).
+> - Front local services (`127.0.0.1:8080` for `pihole.<host>.johnlin.ca`, `127.0.0.1:5006` for `budget.johnlin.ca`, etc.) with stock cached `services.caddy` on `:443` using `useACMEHost`, and remove `tailscale serve` on `:443` once Caddy takes over that port.
 
 ### Dual-site Tailscale DNS (`apollo` + `atlas`)
 
