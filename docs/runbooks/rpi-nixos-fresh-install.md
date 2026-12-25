@@ -27,7 +27,7 @@ Expected time: 30-45 minutes (including CI SD image build).
 
 Gather these items before starting:
 
-- A spare microSD card (keep the old DietPi SD card untouched as rollback).
+- A spare microSD card (keep the old DietPi SD card untouched as rollback). If reusing the existing SD card on `atlas`, follow [Pre-flash backup for `atlas` (single SD card)](#pre-flash-backup-for-atlas-single-sd-card) before flashing in P2.
 - A local workstation with an SD card reader (and `zstd` + `dd` or Raspberry Pi Imager / Balena Etcher).
 - Wired Ethernet (preferred) or your Wi-Fi SSID + password.
 - Access to GitHub Actions for `john-s-lin/dotfiles` (web UI or `gh` CLI).
@@ -55,6 +55,56 @@ Host-specific facts used throughout:
 | P3 | Power on headlessly, SSH in over Tailscale, change password | `ssh john@apollo` succeeds and `passwd` updated |
 | P4 | Verify Pi guards (`max-jobs`, `zramSwap`, Cockpit) and reboot | All health checks pass after reboot |
 | P5 | Verify GitHub Actions auto-deploy | `Deploy (apollo)` job succeeds on `ubuntu-24.04-arm` |
+
+## Pre-flash backup for `atlas` (single SD card)
+
+If you are migrating `atlas` by reformatting its existing microSD card (no spare card for physical DietPi rollback), complete **P1** first so the new `atlas` image is downloaded and checksum-verified on `orion`, then back up and verify all stateful data before pulling the card:
+
+1. **Stop Actual Budget on `dietpi@atlas`** so SQLite flushes WAL files cleanly (`dietpi` is in the `docker` group, so `sudo` is not needed):
+
+   ```bash
+   ssh dietpi@atlas 'docker stop actual-server-actual_server-1'
+   ```
+
+2. **Copy stateful files from `atlas` to `orion`** (all files below are world-readable `644`):
+   - **Actual Budget** (`/home/dietpi/docker_apps/actual-server/actual-data/{server-files,user-files}`): `account.sqlite`, `group-*.sqlite`, and `file-*.blob`.
+   - **Other Docker service state** (`/home/dietpi/code/<app>/{cache,config}`): cached JSON and local config files.
+
+   ```bash
+   mkdir -p ~/atlas-migration-backup/{actual,docker-cache}
+   rsync -avz dietpi@atlas:/home/dietpi/docker_apps/actual-server/actual-data/{server-files,user-files} \
+     ~/atlas-migration-backup/actual/
+   rsync -avz dietpi@atlas:/home/dietpi/code/<app>/{cache,config} \
+     ~/atlas-migration-backup/docker-cache/
+   ```
+
+3. **Verify integrity locally on `orion`**:
+
+   ```bash
+   find ~/atlas-migration-backup/actual -name '*.sqlite' -exec sh -c \
+     'echo "=== $1 ==="; sqlite3 "$1" "PRAGMA integrity_check;"' _ {} \;
+   find ~/atlas-migration-backup/docker-cache -name '*.json' -exec sh -c \
+     'jq empty "$1" && echo "OK: $1"' _ {} \;
+   ```
+
+   Confirm every SQLite database prints `ok` and every JSON file prints `OK`.
+
+4. **Upload a second copy from `orion` via `rclone`** (`OneDrive:` or `GDrive:`) so `orion` is not a single point of failure while the SD card is wiped:
+
+   ```bash
+   tar -czf ~/atlas-migration-backup.tar.gz -C ~/atlas-migration-backup .
+   rclone copy ~/atlas-migration-backup.tar.gz OneDrive:backups/atlas-migration/
+   rclone check ~/atlas-migration-backup.tar.gz OneDrive:backups/atlas-migration/
+   ```
+
+   *(Substitute `GDrive:` if preferred; consider encrypting the archive with `age` or `gpg` before uploading since it contains financial data.)*
+
+5. **Power off `atlas` and prepare for P2**:
+   - Shut down cleanly (`ssh dietpi@atlas 'sudo poweroff'`) and move the SD card to `orion`.
+   - Remove the old DietPi `atlas` machine from the Tailscale Admin Console before booting the NixOS card so Tailscale does not register the new host as `atlas-1`.
+   - In **P2**, also write `/Volumes/FIRMWARE/authorized_keys` as a LAN SSH fallback (`ssh john@atlas.local`), which is especially important without a spare rollback card.
+
+> **Actual Budget destination:** `hosts/atlas/configuration.nix` does not run Actual Budget. Keep the verified `actual/{server-files,user-files}` backup on `orion` and your `rclone` remote, then restore it onto `apollo` (`/var/lib/actual`) once `apollo` is online as a NixOS host (see [Actual Budget on `apollo`](#actual-budget-on-apollo-https-via-tailscale-serve)).
 
 ## Phases
 
@@ -237,16 +287,20 @@ Both hosts run Tailscale-only Pi-hole v6 (`modules/services/pihole.nix`, upstrea
 
 ### Actual Budget on `apollo` (HTTPS via Tailscale Serve)
 
-1. Enable **HTTPS Certificates** once in Tailscale Admin Console -> **DNS**.
-2. Migrate existing data from DietPi `atlas`:
-   - Stop the Actual Budget Docker container on `atlas` before copying so SQLite WAL files are clean.
-   - Copy `server-files/` and `user-files/` into `/var/lib/actual/` on `apollo`, fix ownership, and start the service:
+Actual Budget is configured on `apollo` (`hosts/apollo/configuration.nix`), not `atlas`. Once `apollo` is online as a NixOS host, migrate the Actual Budget data originally hosted on DietPi `atlas`:
 
-     ```bash
-     sudo systemctl stop actual
-     sudo chown -R actual:actual /var/lib/actual
-     sudo systemctl start actual
-     ```
+1. Enable **HTTPS Certificates** once in Tailscale Admin Console -> **DNS**.
+2. Restore `server-files/` and `user-files/` (either from the verified `~/atlas-migration-backup/actual/` backup staged on `orion` / `rclone` during the `atlas` single-SD-card migration, or directly from DietPi `atlas` after stopping `actual-server-actual_server-1`) into `/var/lib/actual/` on `apollo`, fix ownership, and start the service:
+
+   ```bash
+   rsync -avz ~/atlas-migration-backup/actual/{server-files,user-files} john@apollo:/tmp/actual-restore/
+   # On apollo:
+   sudo systemctl stop actual
+   sudo cp -a /tmp/actual-restore/{server-files,user-files} /var/lib/actual/
+   sudo chown -R actual:actual /var/lib/actual
+   sudo systemctl start actual
+   rm -rf /tmp/actual-restore
+   ```
 
 3. Expose Actual Budget over Tailscale HTTPS (persists across reboots):
 
@@ -254,7 +308,7 @@ Both hosts run Tailscale-only Pi-hole v6 (`modules/services/pihole.nix`, upstrea
    sudo tailscale serve --bg http://127.0.0.1:5006
    ```
 
-   Access Actual at `https://apollo.<tailnet>.ts.net`. Rotate any service credentials after verifying migration from `atlas`.
+   Access Actual at `https://apollo.<tailnet>.ts.net`. Rotate any service credentials after verifying the migration on `apollo`.
 
 > **Future custom domains (`<service>.<host>.johnlin.ca` & `budget.johnlin.ca`):** `johnlin.ca` DNS is hosted on Cloudflare. To move off `ts.net` URLs and Pi-hole's self-signed/HTTP `:8080` UI without exposing either Pi publicly or compiling custom Go plugins:
 > - Add wildcard `A` records in Cloudflare: `*.apollo.johnlin.ca` → `apollo`'s Tailscale IP, `*.atlas.johnlin.ca` → `atlas`'s Tailscale IP, and `budget.johnlin.ca` → `apollo`'s Tailscale IP.
