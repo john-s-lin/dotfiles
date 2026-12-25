@@ -12,7 +12,7 @@ Do not use this runbook to convert a remote-only Pi (such as `atlas` before an o
 
 The installation is done when all of the following are true:
 
-- The Pi boots headlessly from the newly flashed NixOS SD card and joins Tailscale automatically as `<host>` (`tag:rpi`).
+- The Pi boots headlessly from the newly flashed NixOS SD card and joins Tailscale automatically as `<host>` (`tag:server`).
 - Tailscale SSH works (`ssh john@apollo`) without password auth.
 - You have changed `john`'s initial password with `passwd` over SSH.
 - `nix show-config | grep max-jobs` reports `max-jobs = 0`.
@@ -31,7 +31,7 @@ Gather these items before starting:
 - A local workstation with an SD card reader (and `zstd` + `dd` or Raspberry Pi Imager / Balena Etcher).
 - Wired Ethernet (preferred) or your Wi-Fi SSID + password.
 - Access to GitHub Actions for `john-s-lin/dotfiles` (web UI or `gh` CLI).
-- Access to the Tailscale admin console (to configure `tag:ci` / `tag:rpi` ACLs, generate a one-time Tailscale auth key for first boot, and create a Tailscale OAuth client for GitHub Actions).
+- Access to the Tailscale admin console (to configure `tag:ci` / `tag:server` ACLs, generate a one-time Tailscale auth key for first boot, and create a Tailscale OAuth client for GitHub Actions).
 
 Host-specific facts used throughout:
 
@@ -49,7 +49,7 @@ Host-specific facts used throughout:
 
 | Phase | Goal | Checkpoint |
 | --- | --- | --- |
-| P0 | Configure Tailscale ACLs & GitHub Actions Secrets (one-time) | `tag:ci` / `tag:rpi` ACL saved; `TS_OAUTH_CLIENT_*` secrets set |
+| P0 | Configure Tailscale ACLs & GitHub Actions Secrets (one-time) | `tag:ci` / `tag:server` ACL saved; `TS_OAUTH_CLIENT_*` secrets set |
 | P1 | Build and download the SD image from CI | `.img.zst` (or `.img`) artifact downloaded |
 | P2 | Flash the new SD card and add headless drop-in files | `tailscale-authkey` (and optional `wifi.env`) placed on `FIRMWARE` |
 | P3 | Power on headlessly, SSH in over Tailscale, change password | `ssh john@apollo` succeeds and `passwd` updated |
@@ -110,30 +110,30 @@ If you are migrating `atlas` by reformatting its existing microSD card (no spare
 
 ### P0: Configure Tailscale ACLs & GitHub Actions Secrets (one-time)
 
-Do this once before generating your first-boot Tailscale auth key so `tag:rpi` and `tag:ci` already exist:
+Do this once before generating your first-boot Tailscale auth key so `tag:server` and `tag:ci` already exist:
 
-1. **Tailscale Access Controls** (Tailscale Admin Console -> **Access controls**): add `tag:ci` and `tag:rpi` under `tagOwners`, allow `tag:ci` -> `tag:rpi:22` in `acls`, and allow Tailscale SSH in `ssh`:
+1. **Tailscale Access Controls** (Tailscale Admin Console -> **Access controls**): add `tag:ci` and `tag:server` under `tagOwners`, allow `tag:ci` -> `tag:server:22` in `acls`, and allow Tailscale SSH in `ssh`:
 
    ```json
    {
      "tagOwners": {
        "tag:ci":  ["autogroup:admin"],
-       "tag:rpi": ["autogroup:admin"]
+       "tag:server": ["autogroup:admin"]
      },
      "acls": [
-       { "action": "accept", "src": ["tag:ci"], "dst": ["tag:rpi:22"] }
+       { "action": "accept", "src": ["tag:ci"], "dst": ["tag:server:22"] }
      ],
      "ssh": [
        {
          "action": "accept",
          "src": ["autogroup:admin"],
-         "dst": ["tag:rpi"],
+         "dst": ["tag:server"],
          "users": ["john", "root"]
        },
        {
          "action": "accept",
          "src": ["tag:ci"],
-         "dst": ["tag:rpi"],
+         "dst": ["tag:server"],
          "users": ["root"]
        }
      ]
@@ -153,7 +153,7 @@ Do this once before generating your first-boot Tailscale auth key so `tag:rpi` a
 
 **Checkpoint:** `gh secret list` shows `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_CLIENT_SECRET`, and the Tailscale ACL saves without syntax errors.
 
-**If it fails:** verify your Tailscale account is an admin (`autogroup:admin`) and that `tag:ci` / `tag:rpi` are listed in `tagOwners` before referencing them in `acls`/`ssh`.
+**If it fails:** verify your Tailscale account is an admin (`autogroup:admin`) and that `tag:ci` / `tag:server` are listed in `tagOwners` before referencing them in `acls`/`ssh`.
 
 ### P1: Build and download the SD image from GitHub Actions
 
@@ -193,7 +193,7 @@ Set aside the old DietPi SD card untouched. Insert the **new** SD card into your
 
 2. **Mount the FAT32 `FIRMWARE` partition** (unplug and replug the SD card reader if macOS doesn't auto-mount `/Volumes/FIRMWARE`):
 
-   - **Tailscale auth key (required for headless first boot):** In Tailscale Admin Console -> **Settings** -> **Keys** -> **Generate auth key**, create a **one-time, non-ephemeral** key with tag **`tag:rpi`**, then write it to `/Volumes/FIRMWARE/tailscale-authkey`:
+   - **Tailscale auth key (required for headless first boot):** In Tailscale Admin Console -> **Settings** -> **Keys** -> **Generate auth key**, create a **one-time, non-ephemeral** key with tag **`tag:server`**, then write it to `/Volumes/FIRMWARE/tailscale-authkey`:
 
      ```bash
      printf '%s\n' 'tskey-auth-...' > /Volumes/FIRMWARE/tailscale-authkey
@@ -224,7 +224,7 @@ Set aside the old DietPi SD card untouched. Insert the **new** SD card into your
 
 ### P3: Headless first boot, SSH in, and set password
 
-Insert the newly flashed SD card into `apollo`, plug in Ethernet (unless using `wifi.env`), and power on. On first boot, NixOS automatically grows the root partition (`boot.growPartition = true`), imports `wifi.env` (if present), joins Tailscale with `--ssh --hostname=apollo --advertise-tags=tag:rpi`, and deletes the drop-in files from `/boot/firmware/`.
+Insert the newly flashed SD card into `apollo`, plug in Ethernet (unless using `wifi.env`), and power on. On first boot, NixOS automatically grows the root partition (`boot.growPartition = true`), imports `wifi.env` (if present), joins Tailscale with `--ssh --hostname=apollo --advertise-tags=tag:server`, and deletes the drop-in files from `/boot/firmware/`.
 
 Wait ~60–90 seconds, then verify `apollo` appears online on your tailnet and SSH in:
 
@@ -279,7 +279,7 @@ gh run watch
 
 **Checkpoint:** the `Deploy (apollo)` job connects to Tailscale, pings `apollo`, and completes `nixos-rebuild switch` with exit code 0. From this point on, every push to `main` builds on `ubuntu-24.04-arm` and updates `apollo` automatically.
 
-**If it fails:** inspect `gh run view --log-failed`. Most first-time failures are either `tag:rpi` missing from `apollo` or the Tailscale `ssh` ACL not allowing `tag:ci` -> `tag:rpi` as `root`.
+**If it fails:** inspect `gh run view --log-failed`. Most first-time failures are either `tag:server` missing from `apollo` or the Tailscale `ssh` ACL not allowing `tag:ci` -> `tag:server` as `root`.
 
 ## Post-install workload setup (`apollo` & `atlas`)
 

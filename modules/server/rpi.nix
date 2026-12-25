@@ -138,7 +138,7 @@
           --auth-key="$KEY" \
           --ssh \
           --hostname="${hostname}" \
-          --advertise-tags=tag:rpi
+          --advertise-tags=tag:server
         rm -f /boot/firmware/tailscale-authkey
       '';
     };
