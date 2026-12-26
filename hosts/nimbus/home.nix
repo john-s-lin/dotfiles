@@ -9,6 +9,8 @@ let
     "pi-coding-agent"
     "antigravity"
     "antigravity-cli"
+    "herdr"
+    "herdr-core"
     "rclone"
     "tailscale"
     "mullvad"
@@ -31,7 +33,6 @@ in
     ../../modules/home/profiles/server.nix
 
     ../../modules/home/bash.nix
-    ../../modules/home/herdr.nix
   ];
 
   assertions = [

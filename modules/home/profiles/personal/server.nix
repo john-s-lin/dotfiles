@@ -5,6 +5,7 @@
   imports = [
     ../server.nix
 
+    ../../herdr.nix
     ../../jujutsu.nix
   ];
 

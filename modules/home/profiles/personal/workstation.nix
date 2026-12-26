@@ -8,6 +8,9 @@
 
     ../../antigravity.nix
     ../../gmailctl.nix
+    ../../herdr.nix
     ../../zed.nix
   ];
+
+  herdr.tui.enable = true;
 }

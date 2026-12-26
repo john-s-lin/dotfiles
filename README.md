@@ -48,7 +48,7 @@ flowchart LR
   mba["orion"] --> p_ws_pers["profiles/personal/workstation.nix"]
   wmbp["gala (work)"]:::work --> p_ws
 
-  p_ws_pers --> p_ws_pers_leaves["home/{antigravity,gmailctl,zed}"]
+  p_ws_pers --> p_ws_pers_leaves["home/{antigravity,gmailctl,herdr,zed}<br/>herdr.tui.enable = true"]
   p_ws_pers --> p_ws["profiles/workstation.nix"]
   p_ws_pers --> p_ai
 
@@ -58,14 +58,14 @@ flowchart LR
   p_ai --> p_ai_leaves["home/{agents,opencode,pi}"]
 
   pis["apollo, atlas<br/>dietpi@{apollo,atlas}"] --> p_srv_pers["profiles/personal/server.nix"]
-  p_srv_pers --> p_srv_pers_leaves["home/jujutsu<br/>shpool.personal.enable = true"]
+  p_srv_pers --> p_srv_pers_leaves["home/{herdr,jujutsu}<br/>shpool.personal.enable = true"]
   p_srv_pers --> p_srv
 
-  nimbus["johnslin@nimbus (work)"]:::work --> nimbus_extra["home/{bash,herdr}<br/>genericLinux, extraCaches=false"]
+  nimbus["johnslin@nimbus (work)"]:::work --> nimbus_extra["home/bash<br/>genericLinux, extraCaches=false"]
   nimbus --> p_srv["profiles/server.nix"]
 
   %% Neutral convergence
-  p_ws --> p_ws_leaves["home/{bash,ghostty,herdr,jujutsu,shpool,starship,zellij}<br/>packages/workstation"]
+  p_ws --> p_ws_leaves["home/{bash,ghostty,jujutsu,shpool,starship,zellij}<br/>packages/workstation"]
   p_ws --> p_base["profiles/base.nix"]
   p_srv --> p_srv_leaves["home/{server,shpool}"]
   p_srv --> p_base

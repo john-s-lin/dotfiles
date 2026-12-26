@@ -7,7 +7,6 @@
 
     ../bash.nix
     ../ghostty.nix
-    ../herdr.nix
     ../jujutsu.nix
     ../shpool.nix
     ../starship.nix
