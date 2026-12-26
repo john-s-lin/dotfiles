@@ -31,8 +31,11 @@
   # Allows detecting network-attached devices
   services.avahi.enable = true;
 
-  # Enable tailscale
-  services.tailscale.enable = true;
+  # Enable tailscale with Tailscale SSH
+  services.tailscale = {
+    enable = true;
+    extraSetFlags = [ "--ssh" ];
+  };
 
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
