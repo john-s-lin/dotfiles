@@ -4,7 +4,7 @@
 }:
 {
   home.sessionVariables = {
-    _ZO_DATA_DIR = "${config.home.homeDirectory}/.local/share/zoxide";
+    _ZO_DATA_DIR = "${config.xdg.dataHome}/zoxide";
   };
 
   programs.zoxide = {

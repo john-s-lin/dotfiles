@@ -25,9 +25,6 @@
     zed = "zeditor";
   };
 
-  # Enable XDG
-  xdg.enable = true;
-
   # Set Okular as default PDF viewer
   xdg.mimeApps = {
     enable = true;

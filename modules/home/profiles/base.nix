@@ -12,6 +12,7 @@
     ../git.nix
     ../grep.nix
     ../helix.nix
+    ../xdg.nix
     ../zoxide.nix
     ../zsh.nix
 

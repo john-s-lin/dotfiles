@@ -5,6 +5,7 @@
 - For complex or ambiguous changes, state a short plan before editing. For straightforward changes, inspect and proceed.
 - Do not use `sudo`.
 - Project toolchains and language servers are local to each repo via a Nix dev shell; do not suggest or install project-specific tools globally unless requested.
+- Keep `~` clean: configure tool caches, state, and language homes (e.g., `GOPATH`, `GOMODCACHE`, `CARGO_HOME`) to use XDG directories (`$XDG_CACHE_HOME` / `$XDG_DATA_HOME`) or project-local `.direnv/` paths rather than creating folders directly in `$HOME`.
 - For missing temporary tools, prefer `nix shell nixpkgs#<package> -c ...`. Do not persist dependencies unless requested. If Nix cannot provide the tool, use existing tools and report the blocker.
 - In Jujutsu workspaces, prefer `jj`; otherwise use `git`. Do not use Git index workflows in a Jujutsu workspace unless requested.
 - When asked to commit or publish, use Conventional Commits and `<type>/<short-description>` branch or bookmark names.
