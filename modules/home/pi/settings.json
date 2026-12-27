@@ -1,9 +1,0 @@
-{
-  "theme": "tokyo-passion",
-  "defaultProvider": "openrouter",
-  "defaultModel": "deepseek/deepseek-v4.1-flash-1214",
-  "packages": [
-    "npm:pi-web-access",
-    "npm:pi-subagents"
-  ]
-}
